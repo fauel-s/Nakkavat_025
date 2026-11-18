@@ -87,7 +87,7 @@
                 <!-- Profile Image & Info -->
                 <div class="space-y-6">
                     <div class="bg-graphite-light border lux-border rounded-xl aspect-[3/4] flex items-center justify-center overflow-hidden">
-                        <img src="profile.jpg" alt="Student Photo" class="w-full h-full object-cover" onerror="this.style.display='none'; document.getElementById('photo-placeholder').style.display='block';">
+                        <img src="profile.jpg" alt="Student Photo" class="w-full h-full object-contain" onerror="this.style.display='none'; document.getElementById('photo-placeholder').style.display='block';">
                         <div id="photo-placeholder" class="text-pearl-dim hidden">Student Photo</div>
                     </div>
                     <div class="bg-graphite-light p-6 rounded-xl border lux-border">
@@ -211,8 +211,20 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-pearl-dim text-xs mb-1">ลิงก์รูปภาพ (Image URLs) *หากมีหลายรูป ให้กด Enter ขึ้นบรรทัดใหม่ทีละลิงก์*</label>
-                        <textarea id="input-image-url" rows="3" placeholder="ตัวอย่าง:&#10;https://i.postimg.cc/.../image1.jpg&#10;https://i.postimg.cc/.../image2.jpg" class="w-full bg-graphite border lux-border text-pearl text-sm rounded px-3 py-2 focus:outline-none focus:border-champagne leading-relaxed"></textarea>
+                        <label class="block text-pearl-dim text-xs mb-2">รูปภาพใบงาน (อัปโหลดจากเครื่องได้โดยตรง)</label>
+                        <label for="input-image-files" id="image-dropzone" class="flex flex-col items-center justify-center gap-2 w-full min-h-36 p-6 border-2 border-dashed lux-border rounded-xl bg-graphite cursor-pointer hover:border-champagne transition text-center">
+                            <svg class="w-9 h-9 text-champagne" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M4 16.5A4.5 4.5 0 018.5 12H9a5 5 0 019.8 1.2A3.2 3.2 0 0118.5 19H8a4 4 0 01-4-2.5zM12 15V4m0 0L8.5 7.5M12 4l3.5 3.5"/></svg>
+                            <span class="text-pearl font-medium">คลิกเพื่อเลือกรูป หรือลากรูปมาวางที่นี่</span>
+                            <span class="text-pearl-dim text-xs">รองรับ JPG, PNG, WEBP และ GIF • สูงสุด 10 MB ต่อรูป • ไม่เกิน 20 รูปต่อใบงาน</span>
+                            <input type="file" id="input-image-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden">
+                        </label>
+                        <p id="image-selection-count" class="text-pearl-dim text-xs mt-2">ยังไม่ได้เลือกรูปภาพ</p>
+                        <div id="image-preview-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-3"></div>
+                        <div id="upload-progress-wrap" class="hidden mt-4">
+                            <div class="flex justify-between text-xs text-pearl-dim mb-2"><span id="upload-progress-label">กำลังอัปโหลดรูปภาพ...</span><span id="upload-progress-percent">0%</span></div>
+                            <div class="w-full h-2 bg-graphite rounded-full overflow-hidden"><div id="upload-progress-bar" class="h-full bg-champagne rounded-full transition-all" style="width:0%"></div></div>
+                        </div>
+                        <p class="text-pearl-dim text-xs mt-2">รูปเดิมจาก Postimages ยังแสดงได้ตามปกติ และสามารถเพิ่มรูปใหม่เข้าไปในใบงานเดิมได้</p>
                     </div>
                     <div>
                         <label class="block text-pearl-dim text-xs mb-1">รายละเอียด (Description / Links)</label>
@@ -375,6 +387,17 @@
             appId: "1:410717527740:web:5bf44affd36ed515e73ab9"
         };
 
+        // ==========================================
+        // CLOUDINARY CONFIGURATION
+        // ใส่ Cloudinary Cloud name และ Upload Preset ของคุณตรงนี้
+        // สร้าง Upload Preset แบบ Unsigned ใน Cloudinary Console
+        // ==========================================
+        const CLOUDINARY_CLOUD_NAME = "n6ugqytm";
+        const CLOUDINARY_UPLOAD_PRESET = "nakkavat_upload";
+        const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB / รูป
+        const MAX_IMAGES_PER_ASSIGNMENT = 20;
+        const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const auth = getAuth(app);
@@ -382,6 +405,131 @@
         let isAdmin = false;
         let editingDocId = null; 
         window.assignmentDataRaw = {}; 
+        let retainedImageUrls = [];
+        let selectedImageFiles = [];
+        let previewObjectUrls = [];
+
+        function revokePreviewUrls() {
+            previewObjectUrls.forEach(url => URL.revokeObjectURL(url));
+            previewObjectUrls = [];
+        }
+
+        function renderImagePreviews() {
+            const wrap = document.getElementById("image-preview-list");
+            const count = document.getElementById("image-selection-count");
+            wrap.innerHTML = "";
+            const total = retainedImageUrls.length + selectedImageFiles.length;
+            count.textContent = total ? `รูปภาพทั้งหมด ${total} รูป (รูปเดิม ${retainedImageUrls.length} • รูปใหม่ ${selectedImageFiles.length})` : "ยังไม่ได้เลือกรูปภาพ";
+
+            retainedImageUrls.forEach((url, index) => {
+                const item = document.createElement("div");
+                item.className = "relative aspect-square rounded-lg overflow-hidden border lux-border bg-graphite";
+                const img = document.createElement("img");
+                img.src = url; img.alt = "รูปภาพเดิม"; img.className = "w-full h-full object-contain";
+                const tag = document.createElement("span");
+                tag.textContent = "รูปเดิม"; tag.className = "absolute bottom-1 left-1 text-[10px] bg-black/70 text-white px-2 py-1 rounded";
+                const remove = document.createElement("button");
+                remove.type = "button"; remove.textContent = "×";
+                remove.className = "absolute top-1 right-1 w-7 h-7 rounded-full bg-red-600 text-white text-lg leading-none";
+                remove.title = "นำรูปนี้ออกจากใบงาน";
+                remove.addEventListener("click", () => { retainedImageUrls.splice(index, 1); renderImagePreviews(); });
+                item.append(img, tag, remove); wrap.appendChild(item);
+            });
+
+            selectedImageFiles.forEach((file, index) => {
+                const item = document.createElement("div");
+                item.className = "relative aspect-square rounded-lg overflow-hidden border lux-border bg-graphite";
+                const img = document.createElement("img");
+                img.src = previewObjectUrls[index]; img.alt = file.name; img.className = "w-full h-full object-contain";
+                const tag = document.createElement("span");
+                tag.textContent = "รออัปโหลด"; tag.className = "absolute bottom-1 left-1 text-[10px] bg-black/70 text-white px-2 py-1 rounded";
+                const remove = document.createElement("button");
+                remove.type = "button"; remove.textContent = "×";
+                remove.className = "absolute top-1 right-1 w-7 h-7 rounded-full bg-red-600 text-white text-lg leading-none";
+                remove.title = "นำรูปนี้ออก";
+                remove.addEventListener("click", () => {
+                    URL.revokeObjectURL(previewObjectUrls[index]);
+                    selectedImageFiles.splice(index, 1);
+                    previewObjectUrls.splice(index, 1);
+                    renderImagePreviews();
+                });
+                item.append(img, tag, remove); wrap.appendChild(item);
+            });
+        }
+
+        function addSelectedFiles(fileList) {
+            const files = Array.from(fileList || []);
+            const valid = [];
+            for (const file of files) {
+                if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+                    alert(`ไฟล์ ${file.name} ไม่รองรับ กรุณาเลือก JPG, PNG, WEBP หรือ GIF`);
+                    continue;
+                }
+                if (file.size > MAX_IMAGE_SIZE) {
+                    alert(`ไฟล์ ${file.name} มีขนาดเกิน 10 MB`);
+                    continue;
+                }
+                valid.push(file);
+            }
+            const available = MAX_IMAGES_PER_ASSIGNMENT - retainedImageUrls.length - selectedImageFiles.length;
+            if (valid.length > available) alert(`เพิ่มได้อีก ${Math.max(0, available)} รูป (จำกัด ${MAX_IMAGES_PER_ASSIGNMENT} รูปต่อใบงาน)`);
+            valid.slice(0, Math.max(0, available)).forEach(file => {
+                selectedImageFiles.push(file);
+                previewObjectUrls.push(URL.createObjectURL(file));
+            });
+            renderImagePreviews();
+        }
+
+        function uploadImageToCloudinary(file, onProgress) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/image/upload`;
+                xhr.open("POST", endpoint);
+                xhr.upload.addEventListener("progress", event => {
+                    if (event.lengthComputable && onProgress) onProgress(event.loaded, event.total);
+                });
+                xhr.onload = () => {
+                    let result = {};
+                    try { result = JSON.parse(xhr.responseText); } catch (_) {}
+                    if (xhr.status >= 200 && xhr.status < 300 && result.secure_url) resolve(result.secure_url);
+                    else reject(new Error(result.error?.message || `Cloudinary upload failed (${xhr.status})`));
+                };
+                xhr.onerror = () => reject(new Error("เชื่อมต่อ Cloudinary ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต"));
+                xhr.onabort = () => reject(new Error("การอัปโหลดถูกยกเลิก"));
+                const formData = new FormData();
+                formData.append("file", file);
+                formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+                xhr.send(formData);
+            });
+        }
+
+        function setUploadProgress(percent, label) {
+            document.getElementById("upload-progress-wrap").classList.remove("hidden");
+            document.getElementById("upload-progress-label").textContent = label || "กำลังอัปโหลดรูปภาพ...";
+            document.getElementById("upload-progress-percent").textContent = `${Math.round(percent)}%`;
+            document.getElementById("upload-progress-bar").style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        }
+
+        function resetImagePicker() {
+            revokePreviewUrls();
+            selectedImageFiles = [];
+            retainedImageUrls = [];
+            document.getElementById("input-image-files").value = "";
+            document.getElementById("upload-progress-wrap").classList.add("hidden");
+            document.getElementById("upload-progress-bar").style.width = "0%";
+            renderImagePreviews();
+        }
+
+        const imageInput = document.getElementById("input-image-files");
+        imageInput.addEventListener("change", event => addSelectedFiles(event.target.files));
+        const dropzone = document.getElementById("image-dropzone");
+        ["dragenter", "dragover"].forEach(type => dropzone.addEventListener(type, event => {
+            event.preventDefault(); dropzone.classList.add("border-champagne", "bg-graphite-light");
+        }));
+        ["dragleave", "drop"].forEach(type => dropzone.addEventListener(type, event => {
+            event.preventDefault(); dropzone.classList.remove("border-champagne", "bg-graphite-light");
+        }));
+        dropzone.addEventListener("drop", event => addSelectedFiles(event.dataTransfer.files));
 
         onAuthStateChanged(auth, (user) => {
             if (user) {
@@ -447,13 +595,13 @@
             document.getElementById('input-week').value = data.week || 'Week 1';
             document.getElementById('input-desc').value = data.desc || '';
 
-            let urlsStr = '';
-            if (data.imageUrls && Array.isArray(data.imageUrls)) {
-                urlsStr = data.imageUrls.join('\n');
-            } else if (data.imageUrl) {
-                urlsStr = data.imageUrl;
+            resetImagePicker();
+            if (Array.isArray(data.imageUrls) && data.imageUrls.length) {
+                retainedImageUrls = [...data.imageUrls];
+            } else if (data.imageUrl && data.imageUrl.startsWith("http")) {
+                retainedImageUrls = [data.imageUrl];
             }
-            document.getElementById('input-image-url').value = urlsStr;
+            renderImagePreviews();
 
             document.getElementById('form-title').innerText = "✎ แก้ไขใบงาน (Edit Mode)";
             document.getElementById('btn-submit-job').innerText = "บันทึกการแก้ไข";
@@ -465,6 +613,7 @@
 
         window.cancelEdit = () => {
             document.getElementById('form-assignment').reset();
+            resetImagePicker();
             document.getElementById('form-title').innerText = "+ เพิ่มใบงานใหม่ (Admin Mode)";
             document.getElementById('btn-submit-job').innerText = "โพสต์ใบงาน";
             document.getElementById('btn-cancel-edit').classList.add('hidden');
@@ -474,40 +623,68 @@
         document.getElementById('form-assignment').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('btn-submit-job');
-            
-            const rawUrls = document.getElementById('input-image-url').value;
-            const imageUrlsArray = rawUrls.split('\n')
-                                          .map(url => url.trim())
-                                          .filter(url => url.startsWith('http')); 
-            
+            const wasEditing = Boolean(editingDocId);
+
+            if (selectedImageFiles.length && (!CLOUDINARY_CLOUD_NAME || CLOUDINARY_CLOUD_NAME.includes("ใส่_") ||
+                !CLOUDINARY_UPLOAD_PRESET || CLOUDINARY_UPLOAD_PRESET.includes("ใส่_"))) {
+                alert("กรุณาตั้งค่า CLOUDINARY_CLOUD_NAME และ CLOUDINARY_UPLOAD_PRESET ในไฟล์ index.html ก่อนใช้งาน");
+                return;
+            }
+
+            const totalImages = retainedImageUrls.length + selectedImageFiles.length;
+            if (totalImages > MAX_IMAGES_PER_ASSIGNMENT) {
+                alert(`ใบงานหนึ่งรายการเพิ่มได้ไม่เกิน ${MAX_IMAGES_PER_ASSIGNMENT} รูป`);
+                return;
+            }
+
             const payloadData = {
-                title: document.getElementById('input-title').value,
+                title: document.getElementById('input-title').value.trim(),
                 week: document.getElementById('input-week').value,
                 desc: document.getElementById('input-desc').value,
-                imageUrls: imageUrlsArray
+                imageUrls: [...retainedImageUrls]
             };
 
             btn.disabled = true;
-            btn.textContent = "กำลังบันทึกข้อมูล...";
-            
+            btn.textContent = selectedImageFiles.length ? "กำลังอัปโหลดรูปภาพ..." : "กำลังบันทึกข้อมูล...";
+
             try {
-                if (editingDocId) {
-                    const docRef = doc(db, "assignments", editingDocId);
-                    await updateDoc(docRef, payloadData);
+                if (selectedImageFiles.length) {
+                    const files = [...selectedImageFiles];
+                    const fileSizes = files.map(file => file.size);
+                    const totalBytes = fileSizes.reduce((sum, size) => sum + size, 0);
+                    const loadedByFile = files.map(() => 0);
+                    let completed = 0;
+                    const uploadedUrls = await Promise.all(files.map((file, index) =>
+                        uploadImageToCloudinary(file, loaded => {
+                            loadedByFile[index] = loaded;
+                            const loadedTotal = loadedByFile.reduce((sum, value) => sum + value, 0);
+                            setUploadProgress(totalBytes ? loadedTotal / totalBytes * 100 : 0, `กำลังอัปโหลด ${index + 1}/${files.length}: ${file.name}`);
+                        }).then(url => {
+                            completed++;
+                            loadedByFile[index] = fileSizes[index];
+                            setUploadProgress(totalBytes ? loadedByFile.reduce((sum, value) => sum + value, 0) / totalBytes * 100 : 100, `อัปโหลดสำเร็จ ${completed}/${files.length} รูป`);
+                            return url;
+                        })
+                    ));
+                    payloadData.imageUrls = [...payloadData.imageUrls, ...uploadedUrls];
+                }
+
+                if (wasEditing) {
+                    await updateDoc(doc(db, "assignments", editingDocId), payloadData);
                     alert("อัปเดตใบงานเรียบร้อยแล้ว!");
-                    cancelEdit(); 
+                    cancelEdit();
                 } else {
                     payloadData.createdAt = serverTimestamp();
                     await addDoc(collection(db, "assignments"), payloadData);
                     alert("โพสต์ใบงานเรียบร้อยแล้ว!");
                     document.getElementById('form-assignment').reset();
+                    resetImagePicker();
                 }
-                
-                loadAssignments(); 
 
+                loadAssignments();
             } catch (error) {
-                console.error("Error saving document: ", error);
-                alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
+                console.error("Error saving assignment or uploading image:", error);
+                alert(`ไม่สามารถบันทึกใบงานได้: ${error.message || "กรุณาลองใหม่อีกครั้ง"}\n\nหากอัปโหลดรูปบางส่วนสำเร็จแล้ว รูปเหล่านั้นอาจยังอยู่ใน Cloudinary แต่ยังไม่ถูกผูกกับใบงาน`);
             } finally {
                 btn.disabled = false;
                 btn.textContent = editingDocId ? "บันทึกการแก้ไข" : "โพสต์ใบงาน";
@@ -571,16 +748,16 @@
 
                     let imgHtml = '';
                     if (imagesToRender.length === 1) {
-                        imgHtml = `<div class="w-full h-56 border-b lux-border bg-graphite overflow-hidden flex items-center justify-center cursor-pointer group" onclick="openLightbox('${docId}', 0)">
-                                      <img src="${escapeHTML(imagesToRender[0])}" alt="Assignment Image" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        imgHtml = `<div class="w-full h-56 border-b lux-border bg-black/20 overflow-hidden flex items-center justify-center cursor-pointer group" onclick="openLightbox('${docId}', 0)">
+                                      <img src="${escapeHTML(imagesToRender[0])}" alt="Assignment Image" class="w-full h-full object-contain">
                                    </div>`;
                     } else if (imagesToRender.length > 1) {
                         imgHtml = `
-                            <div class="relative w-full h-56 border-b lux-border bg-graphite group">
+                            <div class="relative w-full h-56 border-b lux-border bg-black/20 group">
                                 <div class="flex overflow-x-auto snap-x snap-mandatory hide-scroll h-full w-full">
                                     ${imagesToRender.map((url, index) => `
                                         <div class="w-full h-full flex-shrink-0 snap-center flex items-center justify-center cursor-pointer" onclick="openLightbox('${docId}', ${index})">
-                                            <img src="${escapeHTML(url)}" alt="Gallery Image" class="w-full h-full object-cover">
+                                            <img src="${escapeHTML(url)}" alt="Gallery Image" class="w-full h-full object-contain">
                                         </div>
                                     `).join('')}
                                 </div>
