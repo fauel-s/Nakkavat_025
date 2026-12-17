@@ -797,7 +797,7 @@
                             </div>
                             <h4 class="text-pearl font-medium text-lg mb-2 line-clamp-2">${escapeHTML(data.title)}</h4>
                             <p class="text-pearl-dim text-sm flex-grow whitespace-pre-line">${renderDescriptionWithLinks(data.desc)}</p>
-                            ${data.linkUrl && /^https?:\\/\\//i.test(data.linkUrl) ? `
+                            ${data.linkUrl && /^https?:\/\//i.test(data.linkUrl) ? `
                                 <a href="${escapeHTML(data.linkUrl)}" target="_blank" rel="noopener noreferrer"
                                    class="mt-4 inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-champagne text-graphite font-medium px-5 py-2.5 rounded-lg hover:bg-champagne-hover transition">
                                     <span>เปิดลิงก์ใบงาน</span>
@@ -829,7 +829,7 @@
         // แปลง URL ที่ผู้ใช้ใส่ในรายละเอียดให้กดเปิดได้อย่างปลอดภัย
         function renderDescriptionWithLinks(value) {
             const text = String(value || '');
-            const urlPattern = /https?:\\/\\/[^\\s<>"']+/gi;
+            const urlPattern = /https?:\/\/[^\s<>"']+/gi;
             let result = '';
             let lastIndex = 0;
             for (const match of text.matchAll(urlPattern)) {
