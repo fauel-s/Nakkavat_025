@@ -227,8 +227,13 @@
                         <p class="text-pearl-dim text-xs mt-2">รูปเดิมจาก Postimages ยังแสดงได้ตามปกติ และสามารถเพิ่มรูปใหม่เข้าไปในใบงานเดิมได้</p>
                     </div>
                     <div>
-                        <label class="block text-pearl-dim text-xs mb-1">รายละเอียด (Description / Links)</label>
-                        <textarea id="input-desc" rows="3" class="w-full bg-graphite border lux-border text-pearl rounded px-3 py-2 focus:outline-none focus:border-champagne"></textarea>
+                        <label class="block text-pearl-dim text-xs mb-1">รายละเอียด (Description)</label>
+                        <textarea id="input-desc" rows="3" placeholder="รายละเอียดเพิ่มเติมของใบงาน..." class="w-full bg-graphite border lux-border text-pearl rounded px-3 py-2 focus:outline-none focus:border-champagne"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-pearl-dim text-xs mb-1">ลิงก์ใบงาน (URL)</label>
+                        <input type="url" id="input-link" placeholder="https://example.com/your-assignment" class="w-full bg-graphite border lux-border text-pearl rounded px-3 py-2 focus:outline-none focus:border-champagne">
+                        <p class="text-pearl-dim text-xs mt-1">ใส่ลิงก์ Canva, Google Drive, เว็บไซต์ หรือแบบทดสอบได้ เมื่อนำไปโพสต์จะมีปุ่มให้กดเปิดลิงก์</p>
                     </div>
                     <div class="flex justify-end gap-3">
                         <button type="button" id="btn-cancel-edit" onclick="cancelEdit()" class="hidden bg-transparent border lux-border text-pearl-dim px-6 py-2 rounded hover:text-white transition">ยกเลิก</button>
@@ -594,6 +599,7 @@
             document.getElementById('input-title').value = data.title || '';
             document.getElementById('input-week').value = data.week || 'Week 1';
             document.getElementById('input-desc').value = data.desc || '';
+            document.getElementById('input-link').value = data.linkUrl || '';
 
             resetImagePicker();
             if (Array.isArray(data.imageUrls) && data.imageUrls.length) {
@@ -637,10 +643,24 @@
                 return;
             }
 
+            const rawLink = document.getElementById('input-link').value.trim();
+            let safeLink = '';
+            if (rawLink) {
+                try {
+                    const parsedLink = new URL(rawLink);
+                    if (!['http:', 'https:'].includes(parsedLink.protocol)) throw new Error('invalid protocol');
+                    safeLink = parsedLink.href;
+                } catch (_) {
+                    alert('กรุณาตรวจสอบลิงก์ให้ถูกต้อง โดยใช้ URL ที่ขึ้นต้นด้วย https:// หรือ http://');
+                    return;
+                }
+            }
+
             const payloadData = {
                 title: document.getElementById('input-title').value.trim(),
                 week: document.getElementById('input-week').value,
                 desc: document.getElementById('input-desc').value,
+                linkUrl: safeLink,
                 imageUrls: [...retainedImageUrls]
             };
 
@@ -776,7 +796,14 @@
                                 <span class="text-xs text-pearl-dim">${dateStr}</span>
                             </div>
                             <h4 class="text-pearl font-medium text-lg mb-2 line-clamp-2">${escapeHTML(data.title)}</h4>
-                            <p class="text-pearl-dim text-sm flex-grow whitespace-pre-line">${escapeHTML(data.desc)}</p>
+                            <p class="text-pearl-dim text-sm flex-grow whitespace-pre-line">${renderDescriptionWithLinks(data.desc)}</p>
+                            ${data.linkUrl && /^https?:\\/\\//i.test(data.linkUrl) ? `
+                                <a href="${escapeHTML(data.linkUrl)}" target="_blank" rel="noopener noreferrer"
+                                   class="mt-4 inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-champagne text-graphite font-medium px-5 py-2.5 rounded-lg hover:bg-champagne-hover transition">
+                                    <span>เปิดลิงก์ใบงาน</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3h7v7m-1-6L10 14M19 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6"/></svg>
+                                </a>
+                            ` : ''}
                         </div>
                     `;
                     container.appendChild(card);
@@ -797,6 +824,33 @@
             const div = document.createElement('div');
             div.textContent = str;
             return div.innerHTML;
+        }
+
+        // แปลง URL ที่ผู้ใช้ใส่ในรายละเอียดให้กดเปิดได้อย่างปลอดภัย
+        function renderDescriptionWithLinks(value) {
+            const text = String(value || '');
+            const urlPattern = /https?:\\/\\/[^\\s<>"']+/gi;
+            let result = '';
+            let lastIndex = 0;
+            for (const match of text.matchAll(urlPattern)) {
+                const rawUrl = match[0];
+                const trailing = rawUrl.match(/[),.!?;:]+$/)?.[0] || '';
+                const url = trailing ? rawUrl.slice(0, -trailing.length) : rawUrl;
+                let safeHref = '';
+                try {
+                    const parsed = new URL(url);
+                    if (['http:', 'https:'].includes(parsed.protocol)) safeHref = parsed.href;
+                } catch (_) {}
+                result += escapeHTML(text.slice(lastIndex, match.index));
+                if (safeHref) {
+                    result += `<a href="${escapeHTML(safeHref)}" target="_blank" rel="noopener noreferrer" class="text-champagne underline underline-offset-4 hover:text-white break-all">${escapeHTML(url)}</a>${escapeHTML(trailing)}`;
+                } else {
+                    result += escapeHTML(rawUrl);
+                }
+                lastIndex = match.index + rawUrl.length;
+            }
+            result += escapeHTML(text.slice(lastIndex));
+            return result;
         }
 
         loadAssignments();
