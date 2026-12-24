@@ -13,10 +13,12 @@
 
 ## โครงสร้างโปรเจกต์
 - `index.html` — หน้าเว็บหลักและ Modals ทั้งหมด
+- `week10-unit6.html` — ผลงานสัปดาห์ที่ 10 (หน่วยที่ 6: สไลด์สรุป, Use Case Diagram & Description ระบบการจองห้องออนไลน์)
 - `css/style.css` — สไตล์ธีม Minimal Lux
 - `js/config.js` — ตั้งค่า Firebase, Cloudinary, `ADMIN_EMAILS` และขีดจำกัดไฟล์
 - `js/utils.js` — ตัวช่วยความปลอดภัย URL, จำแนกชนิดไฟล์, Toast และ Confirm Modal
 - `js/app.js` — ระบบ Authentication, Uploader, CRUD Firestore และ UI logic
+- `js/week10-unit6.js` — ข้อมูลสไลด์ แผนภาพ SVG และตาราง Use Case Description สัปดาห์ที่ 10
 - `firestore.rules` — กฎความปลอดภัยสำหรับวางใน Firebase Console
 - `SETUP_GUIDE.md` — คู่มือขั้นตอนการตั้งค่า Firebase และ Cloudinary
 

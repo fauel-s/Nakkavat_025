@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สัปดาห์ที่ 10: หน่วยการเรียนรู้ที่ 6 | Nakkavat_025</title>
+    <meta name="description" content="สัปดาห์ที่ 10 หน่วยการเรียนรู้ที่ 6 การวิเคราะห์และออกแบบโปรแกรมทางธุรกิจ — สไลด์สรุป, Use Case Diagram และ Use Case Description ระบบการจองห้องออนไลน์">
+    <meta name="theme-color" content="#0f0f10">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161618' stroke='%23d4af37' stroke-width='3'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%23d4af37' font-family='Georgia,serif' font-size='34' font-weight='bold'%3EN%3C/text%3E%3C/svg%3E">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+Thai:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'obsidian': '#0f0f10',
+                        'graphite': '#161618',
+                        'graphite-light': '#1e1e21',
+                        'graphite-elevated': '#252529',
+                        'champagne': '#d4af37',
+                        'champagne-light': '#f0d77b',
+                        'champagne-hover': '#c09c2b',
+                        'pearl': '#faf7f0',
+                        'pearl-dim': '#b9b3a7'
+                    },
+                    fontFamily: {
+                        'sans': ['Prompt', 'Noto Sans Thai', 'Inter', 'sans-serif'],
+                        'serif': ['Playfair Display', 'Prompt', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Use Case SVG interactive polish */
+        .uc-node {
+            cursor: pointer;
+            transition: filter 0.2s ease, opacity 0.2s ease;
+        }
+        .uc-node:hover {
+            filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.55));
+        }
+        .uc-dimmed {
+            opacity: 0.25 !important;
+        }
+        .uc-active-edge {
+            opacity: 1 !important;
+            stroke-width: 2.8 !important;
+        }
+        .uc-tab-btn.active {
+            background: linear-gradient(135deg, #d4af37 0%, #e5c65c 55%, #bf9626 100%);
+            color: #14120c;
+            border-color: transparent;
+            box-shadow: 0 8px 22px -10px rgba(212, 175, 55, 0.7);
+        }
+        .uc-filter-btn.active {
+            background: rgba(212, 175, 55, 0.22);
+            color: #f0d77b;
+            border-color: rgba(212, 175, 55, 0.65);
+        }
+        .slide-stage {
+            min-height: 460px;
+        }
+        @media (max-width: 640px) {
+            .slide-stage { min-height: 360px; }
+        }
+        .slide-stage:fullscreen {
+            padding: 2.5rem;
+            border-radius: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: #0f0f10;
+        }
+        .diagram-light {
+            background: #ffffff !important;
+            border-color: #d4d4d8 !important;
+        }
+        @media print {
+            header, footer, .no-print { display: none !important; }
+            body { background: #ffffff !important; color: #111827 !important; background-image: none !important; }
+            .lux-card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; color: #111827 !important; }
+            .text-pearl, .text-pearl-dim, .text-champagne, .text-champagne-light { color: #111827 !important; }
+            .print-show { display: block !important; }
+            .print-break { page-break-before: always; }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col font-sans selection:bg-champagne/30 selection:text-pearl">
+
+    <!-- Ambient Grid Layer -->
+    <div class="fixed inset-0 lux-bg-grid pointer-events-none z-0 no-print"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 border-b lux-border bg-obsidian/85 backdrop-blur-xl no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center min-h-[72px] gap-3 py-2.5">
+                <a href="index.html" class="flex items-center gap-3 group shrink-0">
+                    <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-champagne/25 to-graphite-light border lux-border-strong flex items-center justify-center font-serif font-semibold text-lg text-champagne group-hover:scale-105 transition">N</span>
+                    <div class="leading-tight">
+                        <span class="block text-lg sm:text-xl font-serif font-semibold text-gold-gradient">Nakkavat_025</span>
+                        <span class="block text-[10px] uppercase tracking-[0.18em] text-pearl-dim">Week 10 • Unit 6</span>
+                    </div>
+                </a>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button type="button" id="btn-print-page" class="btn-ghost px-3 py-2 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer" title="พิมพ์หรือบันทึกเป็น PDF">
+                        <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span class="hidden sm:inline">พิมพ์ / PDF</span>
+                    </button>
+                    <a href="index.html" class="btn-gold px-3.5 py-2 rounded-lg text-xs inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                        <span>กลับพอร์ตโฟลิโอ</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="relative z-10 flex-grow max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+
+        <!-- Title Banner -->
+        <section class="mb-7">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full text-xs font-medium bg-champagne/15 text-champagne-light border lux-border">สัปดาห์ที่ 10</span>
+                <span class="px-3 py-1 rounded-full text-xs bg-white/5 text-pearl-dim border border-white/10">หน่วยการเรียนรู้ที่ 6</span>
+                <span class="px-3 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">กรณีศึกษา: ระบบการจองห้องออนไลน์</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-semibold text-pearl leading-tight">
+                การวิเคราะห์และออกแบบโปรแกรมทางธุรกิจ
+            </h1>
+            <p class="text-pearl-dim text-sm sm:text-base mt-2 max-w-3xl leading-relaxed">
+                สรุปเนื้อหาหน่วยการเรียนรู้ที่ 6 ในรูปแบบสไลด์นำเสนอ พร้อมแผนภาพ <strong class="text-champagne-light font-medium">Use Case Diagram</strong> และตาราง <strong class="text-champagne-light font-medium">Use Case Description</strong> ของระบบการจองห้องออนไลน์ (Online Room Booking System)
+            </p>
+        </section>
+
+        <!-- Primary Navigation Tabs (Slides / Use Case Diagram / Use Case Description) -->
+        <div class="flex flex-wrap gap-2.5 mb-7 no-print" role="tablist" aria-label="แท็บผลงานสัปดาห์ที่ 10">
+            <button type="button" role="tab" aria-selected="true" data-w10-tab="slides" class="uc-tab-btn active btn-ghost px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                <span>สไลด์สรุป (12 สไลด์)</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-w10-tab="diagram" class="uc-tab-btn btn-ghost px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+                <span>Use Case Diagram</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-w10-tab="description" class="uc-tab-btn btn-ghost px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                <span>Use Case Description (6 ตาราง)</span>
+            </button>
+        </div>
+
+        <!-- =============================================================
+             TAB 1: INTERACTIVE SLIDES DECK
+             ============================================================= -->
+        <section id="panel-slides" class="w10-panel">
+            <!-- Slide Frame -->
+            <div id="slide-stage" class="slide-stage lux-card rounded-2xl border-champagne/35 p-6 sm:p-10 relative flex flex-col justify-between overflow-hidden">
+                <!-- Ambient corner glow -->
+                <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-champagne/10 blur-3xl"></div>
+                <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-champagne/5 blur-3xl"></div>
+
+                <!-- Slide Meta Header -->
+                <div class="relative z-10 flex items-center justify-between gap-3 mb-5 pb-3 border-b border-white/10">
+                    <span id="slide-badge" class="text-[11px] uppercase tracking-[0.18em] text-champagne font-medium">UNIT 06 • SLIDE</span>
+                    <div class="flex items-center gap-2 no-print">
+                        <span id="slide-counter" class="text-xs text-pearl-dim bg-obsidian/70 border lux-border px-2.5 py-1 rounded-full">1 / 12</span>
+                        <button type="button" id="btn-slide-fullscreen" class="p-1.5 rounded-lg border lux-border bg-obsidian/70 text-pearl-dim hover:text-champagne transition cursor-pointer" title="เต็มหน้าจอ">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slide Dynamic Body -->
+                <div id="slide-content" class="relative z-10 flex-grow flex flex-col justify-center"></div>
+
+                <!-- Progress Bar -->
+                <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
+                    <div class="w-full sm:max-w-xs h-1.5 bg-white/10 rounded-full overflow-hidden">
+                        <div id="slide-progress" class="h-full bg-gradient-to-r from-champagne to-champagne-light rounded-full transition-all duration-300" style="width: 8.33%"></div>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                        <button type="button" id="btn-slide-prev" class="btn-ghost px-4 py-2 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                            <span>ก่อนหน้า</span>
+                        </button>
+                        <button type="button" id="btn-slide-next" class="btn-gold px-4 py-2 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer">
+                            <span>ถัดไป</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide Quick Jump Dots / Thumbnails -->
+            <div class="mt-5 no-print">
+                <p class="text-[11px] text-pearl-dim mb-2.5">คลิกเลือกสไลด์ที่ต้องการ (หรือกดปุ่มลูกศร ← / → บนคีย์บอร์ด)</p>
+                <div id="slide-thumbs" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2"></div>
+            </div>
+        </section>
+
+        <!-- =============================================================
+             TAB 2: INTERACTIVE USE CASE DIAGRAM (SVG)
+             ============================================================= -->
+        <section id="panel-diagram" class="w10-panel hidden print-show print-break">
+            <div class="lux-card rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4 border-b lux-border">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-[0.18em] text-champagne">UML Use Case Diagram</span>
+                        <h2 class="text-xl sm:text-2xl font-semibold text-pearl mt-0.5">ระบบการจองห้องออนไลน์ (Online Room Booking System)</h2>
+                        <p class="text-xs text-pearl-dim mt-1">คลิกที่ <strong class="text-champagne-light">Actor</strong> หรือ <strong class="text-champagne-light">Use Case</strong> เพื่อไฮไลต์ความสัมพันธ์และดูรายละเอียด</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <button type="button" id="btn-diagram-theme" class="btn-ghost px-3 py-1.5 rounded-lg text-xs cursor-pointer">โหมดสว่าง (พิมพ์)</button>
+                        <button type="button" id="btn-diagram-reset" class="btn-ghost px-3 py-1.5 rounded-lg text-xs cursor-pointer">รีเซ็ตไฮไลต์</button>
+                        <button type="button" id="btn-export-svg" class="btn-ghost px-3 py-1.5 rounded-lg text-xs cursor-pointer">โหลด SVG</button>
+                        <button type="button" id="btn-export-png" class="btn-gold px-3 py-1.5 rounded-lg text-xs cursor-pointer">โหลด PNG</button>
+                    </div>
+                </div>
+
+                <!-- Responsive SVG Wrapper -->
+                <div id="diagram-canvas-wrap" class="rounded-2xl border lux-border bg-obsidian/90 p-3 sm:p-5 overflow-x-auto transition-colors duration-300">
+                    <div id="usecase-svg-host" class="min-w-[820px] flex justify-center"></div>
+                </div>
+
+                <!-- Legend -->
+                <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-pearl-dim">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-0.5 bg-champagne inline-block"></span>
+                        <span>Association (ความสัมพันธ์โดยตรง)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 border-t-2 border-dashed border-sky-400 inline-block"></span>
+                        <span><code class="text-sky-300">&lt;&lt;include&gt;&gt;</code> (ต้องทำร่วมด้วยเสมอ)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 border-t-2 border-dashed border-emerald-400 inline-block"></span>
+                        <span><code class="text-emerald-300">&lt;&lt;extend&gt;&gt;</code> (ส่วนขยายเพิ่มเติมตามเงื่อนไข)</span>
+                    </div>
+                </div>
+
+                <!-- Selected Node Info Panel -->
+                <div id="diagram-detail" class="mt-5 p-4 sm:p-5 rounded-xl bg-obsidian/70 border lux-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <p id="detail-badge" class="text-[11px] uppercase tracking-wider text-champagne">คำแนะนำ</p>
+                        <h3 id="detail-title" class="text-pearl font-medium text-base mt-0.5">คลิกที่องค์ประกอบในแผนภาพเพื่อดูรายละเอียด</h3>
+                        <p id="detail-desc" class="text-pearl-dim text-xs sm:text-sm mt-1 leading-relaxed">แผนภาพนี้อ้างอิงจากหน่วยการเรียนรู้ที่ 6 หัวข้อ 6.5 (สไลด์ที่ 28) โดยแสดงผู้ใช้งาน 2 กลุ่ม คือ ลูกค้า (Customer) และ พนักงาน (Officer)</p>
+                    </div>
+                    <button type="button" id="btn-detail-jump" class="hidden btn-gold px-4 py-2 rounded-lg text-xs shrink-0 cursor-pointer no-print">ดูตาราง Description →</button>
+                </div>
+
+                <!-- Note about slide 28 typo fix -->
+                <div class="mt-4 p-3.5 rounded-xl bg-amber-950/30 border border-amber-400/25 text-amber-100/90 text-xs leading-relaxed">
+                    <strong>หมายเหตุความถูกต้อง:</strong> ในสไลด์ต้นฉบับหน้าที่ 28 ช่องทางชำระเงินด้านล่างซ้ายเขียนซ้ำเป็น “แบบการโอนเงิน (Tranfer)” ทั้ง 2 วงรี — จึงแก้ไขให้ตรงกับตาราง Use Case Description ในสไลด์หน้าที่ 32 เป็น <strong>โอนเงินผ่านธนาคาร (Bank Transfer)</strong> และ <strong>บัตรเครดิต (Credit Card)</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================
+             TAB 3: USE CASE DESCRIPTION TABLES
+             ============================================================= -->
+        <section id="panel-description" class="w10-panel hidden print-show print-break">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                <div>
+                    <span class="text-[11px] uppercase tracking-[0.18em] text-champagne">Use Case Description</span>
+                    <h2 class="text-xl sm:text-2xl font-semibold text-pearl mt-0.5">คำอธิบายขั้นตอนการทำงาน (6 Use Cases)</h2>
+                </div>
+                <div class="flex flex-wrap gap-2 no-print">
+                    <button type="button" data-desc-filter="ALL" class="uc-filter-btn active btn-ghost px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">ทั้งหมด (6)</button>
+                    <button type="button" data-desc-filter="Customer" class="uc-filter-btn btn-ghost px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">ลูกค้า (4)</button>
+                    <button type="button" data-desc-filter="Officer" class="uc-filter-btn btn-ghost px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">พนักงาน (2)</button>
+                </div>
+            </div>
+
+            <div id="description-list" class="space-y-5"></div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 mt-auto pt-6 pb-8 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="lux-divider mb-6"></div>
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-pearl-dim">
+                <p>จัดทำโดย นาย นัควัฒน์ อรุณฤกษ์ • วิทยาลัยเทคนิคนครศรีธรรมราช</p>
+                <p class="opacity-75">สัปดาห์ที่ 10 — หน่วยการเรียนรู้ที่ 6: การวิเคราะห์และออกแบบโปรแกรมทางธุรกิจ</p>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module" src="js/week10-unit6.js"></script>
+</body>
+</html>
