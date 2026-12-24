@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ฟังก์ชันตรวจสอบสิทธิ์ Admin (อนุญาตเฉพาะอีเมลด้านล่างที่ยืนยันอีเมลแล้ว)
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          "nakkawatarumruek@gmail.com"
+        ];
+    }
+
+    match /assignments/{assignmentId} {
+      // ทุกคนสามารถเปิดดูใบงานได้
+      allow read: if true;
+
+      // เพิ่ม / แก้ไข / ลบ ได้เฉพาะ Admin เท่านั้น
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ปิดการเข้าถึง collection อื่นๆ ทั้งหมดโดยค่าเริ่มต้น
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
